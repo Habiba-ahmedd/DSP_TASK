@@ -1,7 +1,9 @@
 import customtkinter as ctk
 from tkinter import filedialog, messagebox, simpledialog
 import numpy as np
+import math
 import matplotlib.pyplot as plt
+from test_fourier import test_dft_operation, test_idft_operation
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 ctk.set_appearance_mode("System")
@@ -258,6 +260,15 @@ def show_home():
         anchor="w", padx=15, pady=(0, 15), fill="x"
     )
 
+    fourier_card = make_card(
+        cards, "Task 5 - Fourier Transform",
+        "Apply DFT, view frequency-amplitude and frequency-phase plots, and reconstruct signals using IDFT."
+    )
+    fourier_card.grid(row=1, column=2, padx=(10, 0), pady=12, sticky="nsew")
+    make_button(fourier_card, "Open Fourier →", show_fourier).pack(
+        anchor="w", padx=15, pady=(0, 15), fill="x"
+    )
+
     for column in range(3):
         cards.grid_columnconfigure(column, weight=1, uniform="cards")
 
@@ -298,13 +309,12 @@ def embed_figure_in_frame(fig, parent_frame):
     plt.close(fig)
 
 
-
 def plot_file_signal(
-    indices,
-    samples,
-    title,
-    parent_frame,
-    representation="discrete"
+        indices,
+        samples,
+        title,
+        parent_frame,
+        representation="discrete"
 ):
     fig, ax = plt.subplots(figsize=(5, 4))
 
@@ -331,7 +341,6 @@ def plot_file_signal(
     apply_modern_plot_style(fig, ax)
     fig.tight_layout()
     embed_figure_in_frame(fig, parent_frame)
-
 
 
 # =========================================================
@@ -520,7 +529,6 @@ def show_operations():
 
     result_plot_frame = ctk.CTkFrame(main_split, corner_radius=10)
     result_plot_frame.pack(side="right", fill="both", expand=True)
-
 
 
 # =========================================================
@@ -805,11 +813,11 @@ def show_display():
 
 def quantize_signal(samples, levels):
     samples = np.array(samples)
-    #Calculate min max delta
+    # Calculate min max delta
     x_min = min(samples)
     x_max = max(samples)
     delta = (x_max - x_min) / levels
-    #Calculate intervals and midpoints
+    # Calculate intervals and midpoints
     intervals = []
     midpoints = []
 
@@ -819,7 +827,7 @@ def quantize_signal(samples, levels):
         intervals.append((start, end))
         midpoints.append((start + end) / 2)
 
-    #Quantize each sample
+    # Quantize each sample
     indices = []
     encoded = []
     quantized = []
@@ -836,7 +844,7 @@ def quantize_signal(samples, levels):
                 errors.append(midpoints[i] - sample)
                 break
 
-    #Calculate average error power
+    # Calculate average error power
     error_power = np.mean(np.array(errors) ** 2)
     return indices, encoded, quantized, errors, error_power
 
@@ -850,7 +858,7 @@ def show_quantization():
 
     content = ctk.CTkFrame(container, fg_color="transparent")
     content.pack(fill="both", expand=True, padx=18, pady=12)
-    
+
     top_bar = ctk.CTkFrame(content, fg_color="transparent")
     top_bar.pack(fill="x", pady=(0, 10))
     make_button(top_bar, "← Back to Home", show_home, primary=False, width=130).pack(side="left")
@@ -872,7 +880,7 @@ def show_quantization():
 
     # Signal selection (Loaded & Generated combined)
     ctk.CTkLabel(controls_card, text="Select Signal").pack(anchor="w", padx=15, pady=(4, 2))
-    
+
     def get_all_available_signals():
         avail = []
         for i, (idx, samps) in enumerate(signals):
@@ -892,7 +900,7 @@ def show_quantization():
     avail_sigs = get_all_available_signals()
     labels = [item["label"] for item in avail_sigs] if avail_sigs else ["No signals available"]
     signal_var = ctk.StringVar(value=labels[0] if labels else "No signals available")
-    
+
     signal_menu = ctk.CTkOptionMenu(controls_card, variable=signal_var, values=labels, width=240)
     signal_menu.pack(padx=15, pady=(0, 8))
 
@@ -921,7 +929,8 @@ def show_quantization():
 
     update_signal_menu()
 
-    make_button(controls_card, "Load Signal File...", load_signal_file, primary=False, width=240).pack(padx=15, pady=(0, 12))
+    make_button(controls_card, "Load Signal File...", load_signal_file, primary=False, width=240).pack(padx=15,
+                                                                                                       pady=(0, 12))
 
     # Input Type (Bits / Levels)
     ctk.CTkLabel(controls_card, text="Input Type").pack(anchor="w", padx=15, pady=(4, 2))
@@ -937,7 +946,8 @@ def show_quantization():
     # Representation
     ctk.CTkLabel(controls_card, text="Signal representation").pack(anchor="w", padx=15, pady=(4, 2))
     representation_var = ctk.StringVar(value="Discrete")
-    ctk.CTkOptionMenu(controls_card, variable=representation_var, values=["Discrete", "Continuous"], width=240).pack(padx=15, pady=(0, 15))
+    ctk.CTkOptionMenu(controls_card, variable=representation_var, values=["Discrete", "Continuous"], width=240).pack(
+        padx=15, pady=(0, 15))
 
     # Right Side Panel (Plot Frame taking up the rest of the page)
     plot_frame = ctk.CTkFrame(main_split, corner_radius=10)
@@ -946,8 +956,10 @@ def show_quantization():
     # Results Text Box on the side (in left_panel) displaying stats, max, min, delta, power error and eq
     results_card = ctk.CTkFrame(left_panel, corner_radius=10)
     results_card.pack(fill="both", expand=True)
-    
-    ctk.CTkLabel(results_card, text="Quantization Stats & Error (eq)", font=("Arial", 12, "bold")).pack(anchor="w", padx=12, pady=(10, 4))
+
+    ctk.CTkLabel(results_card, text="Quantization Stats & Error (eq)", font=("Arial", 12, "bold")).pack(anchor="w",
+                                                                                                        padx=12,
+                                                                                                        pady=(10, 4))
     output_text = ctk.CTkTextbox(results_card, font=("Consolas", 10))
     output_text.pack(fill="both", expand=True, padx=12, pady=(0, 12))
 
@@ -967,8 +979,8 @@ def show_quantization():
             output_text.configure(state="normal")
             output_text.delete("1.0", "end")
             output_text.insert("1.0", f"Original signal preview: {signal_description}\n"
-                                       f"Number of samples: {len(samples)}\n"
-                                       "Press 'Quantize Signal' to display results.")
+                                      f"Number of samples: {len(samples)}\n"
+                                      "Press 'Quantize Signal' to display results.")
 
             fig, ax = plt.subplots(figsize=(7, 5))
             if representation_var.get() == "Discrete":
@@ -1022,7 +1034,7 @@ def show_quantization():
                 "-" * 42,
                 ""
             ]
-            
+
             if mode_var.get() == "Levels":
                 lines.extend(["Sample | Interval | Code | Quantized | Error (eq)", "-" * 55])
                 for sample_index, interval_id, code, q, err in zip(indices, interval_ids, encoded, quantized, errors):
@@ -1076,9 +1088,9 @@ def show_quantization():
     # Action buttons at the bottom of controls card
     btn_frame = ctk.CTkFrame(controls_card, fg_color="transparent")
     btn_frame.pack(fill="x", padx=15, pady=(5, 15))
-    make_button(btn_frame, "Preview Original", preview_original_signal, primary=False, width=110).pack(side="left", padx=(0, 5))
+    make_button(btn_frame, "Preview Original", preview_original_signal, primary=False, width=110).pack(side="left",
+                                                                                                       padx=(0, 5))
     make_button(btn_frame, "Quantize", run_quantization, width=110).pack(side="right", padx=(5, 0))
-
 
 
 # =========================================================
@@ -1195,7 +1207,8 @@ def show_task4():
         for name in filenames:
             try:
                 idx, vals = read_signal(name)
-                local_signals.append((f"Task 4 File {len(local_signals) + 1}: {__import__('os').path.basename(name)}", idx, vals))
+                local_signals.append(
+                    (f"Task 4 File {len(local_signals) + 1}: {__import__('os').path.basename(name)}", idx, vals))
             except Exception as error:
                 messagebox.showerror("Input File Error", f"{name}\n{error}")
         refresh_menus()
@@ -1263,6 +1276,426 @@ def show_task4():
             messagebox.showerror("Task 4 Error", str(error))
 
     make_button(left, "Compute & Display Output", calculate).pack(fill="x", pady=(0, 12))
+
+
+# =========================================================
+# TASK 5: FOURIER TRANSFORM (DFT) AND IDFT
+# =========================================================
+
+import cmath
+
+
+def fourier_transform(values, inverse=False):
+    """
+
+
+    DFT:
+        X[k] = sum(x[n] * exp(-j*2*pi*k*n/N))
+
+    IDFT:
+        x[n] = (1/N) * sum(X[k] * exp(+j*2*pi*k*n/N))
+
+    inverse=False -> DFT
+    inverse=True  -> IDFT
+    """
+    values = list(values)
+    N = len(values)
+
+    if N == 0:
+        raise ValueError("The signal cannot be empty.")
+
+    result = []
+    for k in range(N):
+        total = 0j
+        for n in range(N):
+            angle = 2 * math.pi * k * n / N
+            if inverse:
+                total += values[n] * cmath.exp(1j * angle) #idft
+            else:
+                total += values[n] * cmath.exp(-1j * angle) #dft
+
+        if inverse:
+            total /= N
+
+        result.append(total)
+
+    return result
+
+
+def fourier_amplitude_phase(coefficients):
+    """Return magnitude and phase (radians) for each complex DFT coefficient."""
+    amplitudes = [abs(value) for value in coefficients]
+    phases = [cmath.phase(value) for value in coefficients]
+    return amplitudes, phases
+
+
+def fourier_frequency_axis(number_of_samples, sampling_frequency):
+    """Frequency bins in Hz: f[k] = k * Fs / N."""
+    if number_of_samples <= 0:
+        raise ValueError("Number of samples must be positive.")
+    if sampling_frequency <= 0:
+        raise ValueError("Sampling frequency must be greater than zero.")
+    return [
+        k * sampling_frequency / number_of_samples
+        for k in range(number_of_samples)
+    ]
+
+
+def show_fourier():
+    clear_page()
+    make_header(
+        "Task 5 - Fourier Transform",
+        "DFT spectrum: Frequency vs Amplitude / Phase | IDFT reconstruction"
+    )
+
+    content = ctk.CTkFrame(container, fg_color="transparent")
+    content.pack(fill="both", expand=True, padx=15, pady=10)
+    make_button(
+        content, "← Back to Home", show_home, primary=False, width=130
+    ).pack(anchor="w", pady=(0, 8))
+
+    main = ctk.CTkFrame(content, fg_color="transparent")
+    main.pack(fill="both", expand=True)
+
+    left = ctk.CTkScrollableFrame(main, width=300)
+    left.pack(side="left", fill="y", padx=(0, 10))
+    right = ctk.CTkFrame(main, fg_color="transparent")
+    right.pack(side="left", fill="both", expand=True)
+
+    local_signals = []
+    state = {
+        "selected_signal": None,
+        "dft": None,
+        "amplitudes": None,
+        "phases": None,
+        "frequencies": None,
+        "reconstructed": None,
+        "idft_coefficients": None,
+        "idft_source": None,
+    }
+
+    def available_signals():
+        items = []
+        for i, (idx, vals) in enumerate(signals):
+            items.append((f"Loaded Signal {i + 1}", list(idx), list(vals)))
+        for item in generated_signals:
+            items.append((
+                item["label"],
+                list(item["indices"]),
+                list(item["samples"])
+            ))
+        items.extend(local_signals)
+        return items
+
+    ctk.CTkLabel(
+        left, text="Fourier Settings", font=("Arial", 15, "bold")
+    ).pack(anchor="w", pady=(8, 10))
+
+    ctk.CTkLabel(left, text="Select Input Signal").pack(anchor="w")
+    signal_var = ctk.StringVar(value="No signals available")
+    signal_menu = ctk.CTkOptionMenu(
+        left, variable=signal_var, values=["No signals available"]
+    )
+    signal_menu.pack(fill="x", pady=(2, 8))
+
+    ctk.CTkLabel(left, text="Sampling Frequency (Fs, Hz)").pack(anchor="w")
+    fs_entry = ctk.CTkEntry(left, placeholder_text="Enter Fs in Hz")
+    fs_entry.pack(fill="x", pady=(2, 8))
+    fs_entry.insert(0, "8")
+
+    def refresh_signal_menu():
+        choices = [item[0] for item in available_signals()]
+        if not choices:
+            choices = ["No signals available"]
+        signal_menu.configure(values=choices)
+        if signal_var.get() not in choices:
+            signal_var.set(choices[0])
+
+    def load_fourier_signal():
+        filenames = filedialog.askopenfilenames(
+            title="Load Fourier Input Signal",
+            filetypes=[("Text files", "*.txt"), ("All files", "*.*")]
+        )
+        for filename in filenames:
+            try:
+                idx, vals = read_signal(filename)
+                label = (
+                    f"Fourier File {len(local_signals) + 1}: "
+                    f"{__import__('os').path.basename(filename)}"
+                )
+                local_signals.append((label, idx, vals))
+            except Exception as error:
+                messagebox.showerror(
+                    "Input File Error", f"{filename}\n{error}"
+                )
+        refresh_signal_menu()
+
+    make_button(
+        left, "Load Signal File", load_fourier_signal, primary=False
+    ).pack(fill="x", pady=(0, 10))
+
+    # Two spectrum plots, each embedded in the existing application window.
+    plots = ctk.CTkFrame(right, fg_color="transparent")
+    plots.pack(fill="both", expand=True)
+    amplitude_frame = ctk.CTkFrame(plots, corner_radius=10)
+    amplitude_frame.pack(fill="both", expand=True, pady=(0, 5))
+    phase_frame = ctk.CTkFrame(plots, corner_radius=10)
+    phase_frame.pack(fill="both", expand=True, pady=(5, 5))
+    reconstruction_frame = ctk.CTkFrame(plots, corner_radius=10)
+    reconstruction_frame.pack(fill="both", expand=True, pady=(5, 0))
+
+    def load_amplitude_phase_file():
+        filename = filedialog.askopenfilename(
+            title="Load IDFT Amplitude and Phase",
+            filetypes=[("Text or Word files", "*.txt *.docx"), ("All files", "*.*")]
+        )
+        if not filename:
+            return
+        try:
+            rows = []
+            if filename.lower().endswith(".docx"):
+                from docx import Document
+                document = Document(filename)
+                raw_lines = [p.text for p in document.paragraphs if p.text.strip()]
+                for table in document.tables:
+                    for row in table.rows:
+                        raw_lines.append(" ".join(cell.text for cell in row.cells))
+            else:
+                with open(filename, "r", encoding="utf-8") as file:
+                    raw_lines = file.readlines()
+
+            for line in raw_lines:
+                cleaned = line.replace("f", " ").replace(",", " ").strip()
+                parts = cleaned.split()
+                if len(parts) < 2:
+                    continue
+                try:
+                    amplitude = float(parts[0])
+                    phase = float(parts[1])
+                    rows.append((amplitude, phase))
+                except ValueError:
+                    continue
+
+            if not rows:
+                raise ValueError("No valid Amplitude / Phase pairs were found.")
+
+            coefficients = [
+                amplitude * cmath.exp(1j * phase)
+                for amplitude, phase in rows
+            ]
+            state["idft_coefficients"] = coefficients
+            state["idft_source"] = __import__("os").path.basename(filename)
+            write_fourier_report(
+                f"IDFT input loaded: {state['idft_source']}\n"
+                f"Number of frequency components: {len(coefficients)}\n\n"
+                "k | Amplitude | Phase(rad)\n" + "-" * 35 + "\n" +
+                "\n".join(
+                    f"{k} | {amp:.8f} | {phase:.8f}"
+                    for k, (amp, phase) in enumerate(rows)
+                )
+            )
+            messagebox.showinfo("IDFT Input Loaded", "Amplitude and Phase data loaded successfully.")
+        except Exception as error:
+            messagebox.showerror("IDFT Input Error", str(error))
+
+    make_button(
+        left, "Load Amplitude & Phase for IDFT", load_amplitude_phase_file,
+        primary=False
+    ).pack(fill="x", pady=(0, 10))
+
+    report = ctk.CTkTextbox(left, height=230, font=("Consolas", 10))
+    report.pack(fill="both", expand=True, pady=(8, 8))
+
+    def write_fourier_report(message):
+        report.configure(state="normal")
+        report.delete("1.0", "end")
+        report.insert("1.0", message)
+
+    def selected_signal():
+        item = next(
+            (s for s in available_signals() if s[0] == signal_var.get()),
+            None
+        )
+        if item is None:
+            raise ValueError("Please load or generate a signal first.")
+        return item
+
+    def compute_dft():
+        try:
+            item = selected_signal()
+            name, input_indices, input_samples = item
+            fs = float(fs_entry.get())
+
+            if fs <= 0:
+                raise ValueError("Sampling frequency must be greater than zero.")
+            if not input_samples:
+                raise ValueError("The selected signal is empty.")
+
+            coefficients = fourier_transform(input_samples, inverse=False)
+            amplitudes, phases = fourier_amplitude_phase(coefficients)
+            frequencies = fourier_frequency_axis(len(input_samples), fs)
+
+            state["selected_signal"] = item
+            state["dft"] = coefficients
+            state["idft_coefficients"] = coefficients
+            state["idft_source"] = "Current DFT result"
+            state["amplitudes"] = amplitudes
+            state["phases"] = phases
+            state["frequencies"] = frequencies
+            state["reconstructed"] = None
+
+            # Frequency vs Amplitude plot.
+            fig_a, ax_a = plt.subplots(figsize=(6, 3.2))
+            markerline, stemlines, baseline = ax_a.stem(
+                frequencies, amplitudes
+            )
+            plt.setp(markerline, markersize=4, color="#1f6aa5")
+            plt.setp(stemlines, linewidth=1.5, color="#1f6aa5")
+            plt.setp(baseline, linewidth=1, color="gray")
+            ax_a.set_title("DFT: Frequency vs Amplitude")
+            ax_a.set_xlabel("Frequency (Hz)")
+            ax_a.set_ylabel("Amplitude")
+            apply_modern_plot_style(fig_a, ax_a)
+            fig_a.tight_layout()
+            embed_figure_in_frame(fig_a, amplitude_frame)
+
+            # Frequency vs Phase plot.
+            fig_p, ax_p = plt.subplots(figsize=(6, 3.2))
+            markerline, stemlines, baseline = ax_p.stem(
+                frequencies, phases
+            )
+            plt.setp(markerline, markersize=4, color="#1f6aa5")
+            plt.setp(stemlines, linewidth=1.5, color="#1f6aa5")
+            plt.setp(baseline, linewidth=1, color="gray")
+            ax_p.set_title("DFT: Frequency vs Phase")
+            ax_p.set_xlabel("Frequency (Hz)")
+            ax_p.set_ylabel("Phase (radians)")
+            apply_modern_plot_style(fig_p, ax_p)
+            fig_p.tight_layout()
+            embed_figure_in_frame(fig_p, phase_frame)
+
+            lines = [
+                f"Input signal: {name}",
+                f"Number of samples: {len(input_samples)}",
+                f"Sampling frequency: {fs:g} Hz",
+                "",
+                "k | Frequency | Amplitude | Phase(rad)",
+                "-" * 43,
+            ]
+            for k, (freq, amp, phase) in enumerate(
+                    zip(frequencies, amplitudes, phases)
+            ):
+                lines.append(
+                    f"{k:1d} | {freq:9.4f} | {amp:9.4f} | {phase:9.4f}"
+                )
+            write_fourier_report("\n".join(lines))
+
+            # The test logic lives in test_fourier_compare.py (separate from this Main file).
+            test_dft_operation(
+                input_samples, coefficients, fourier_transform,
+                actual_amplitudes=amplitudes, actual_phases=phases
+            )
+        except Exception as error:
+            messagebox.showerror("DFT Error", str(error))
+            print(f"DFT operation failed: {error}", flush=True)
+
+    def reconstruct_idft():
+        try:
+            if state["idft_coefficients"] is None:
+                raise ValueError(
+                    "First compute DFT or load an Amplitude/Phase file for IDFT."
+                )
+
+            reconstructed = fourier_transform(
+                state["idft_coefficients"], inverse=True
+            )
+            real_samples = [value.real for value in reconstructed]
+            max_imaginary = max(abs(value.imag) for value in reconstructed)
+
+            state["reconstructed"] = real_samples
+            original_item = state["selected_signal"]
+            imported_idft = state["idft_source"] not in (None, "Current DFT result")
+
+            fig, ax = plt.subplots(figsize=(7, 4))
+            if not imported_idft and original_item is not None:
+                original_name, original_indices, original_samples = original_item
+                max_error = max(
+                    abs(a - b) for a, b in zip(real_samples, original_samples)
+                )
+                plot_indices = original_indices
+                ax.plot(
+                    original_indices, original_samples,
+                    marker="o", linewidth=1.8, label="Original Signal"
+                )
+                original_description = original_name
+            else:
+                max_error = None
+                plot_indices = list(range(len(real_samples)))
+                original_description = state["idft_source"]
+            ax.plot(
+                plot_indices, real_samples,
+                marker="x", linestyle="--", linewidth=1.5,
+                label="Reconstructed Signal (IDFT)"
+            )
+            ax.set_title("IDFT: Original vs Reconstructed Signal")
+            ax.set_xlabel("Sample Index (n)")
+            ax.set_ylabel("Amplitude")
+            ax.legend()
+            apply_modern_plot_style(fig, ax)
+            fig.tight_layout()
+            embed_figure_in_frame(fig, reconstruction_frame)
+
+            error_line = (
+                f"Maximum absolute error: {max_error:.12g}\n"
+                if max_error is not None else
+                "Maximum absolute error: not available (independent IDFT input)\n"
+            )
+            write_fourier_report(
+                f"IDFT Reconstruction\n"
+                f"IDFT input: {original_description}\n"
+                f"Number of samples: {len(real_samples)}\n"
+                f"{error_line}"
+                f"Maximum imaginary residue: {max_imaginary:.12g}\n\n"
+                "Reconstructed samples:\n"
+                + "\n".join(
+                    f"x[{i}] = {value:.8f}"
+                    for i, value in enumerate(real_samples)
+                )
+            )
+
+            # The test logic lives in test_fourier_compare.py (separate from this Main file).
+            expected_samples = (
+                original_item[2]
+                if not imported_idft and original_item is not None
+                else None
+            )
+            test_idft_operation(
+                reconstructed, state["idft_coefficients"], fourier_transform,
+                expected_samples=expected_samples
+            )
+
+            if max_imaginary < 1e-8 and (max_error is None or max_error < 1e-8):
+                messagebox.showinfo(
+                    "IDFT Successful",
+                    "IDFT reconstruction completed successfully."
+                )
+            else:
+                messagebox.showwarning(
+                    "IDFT Result",
+                    "IDFT completed. Check the reported reconstruction error."
+                )
+        except Exception as error:
+            messagebox.showerror("IDFT Error", str(error))
+
+    make_button(
+        left, "Apply DFT & Display Spectrum", compute_dft
+    ).pack(fill="x", pady=(0, 8))
+    make_button(
+        left, "Reconstruct Signal using IDFT", reconstruct_idft,
+        primary=False
+    ).pack(fill="x", pady=(0, 8))
+
+    refresh_signal_menu()
 
 
 # Start on the home page
